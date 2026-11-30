@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Practise English grammar with guided feedback and two mock exams.">
+<title>English Exam Trainer</title>
+<style>
+:root{color-scheme:dark;--bg:#10152a;--card:#1b233d;--line:#435071;--ink:#f7f7ff;--muted:#c1cbe5;--accent:#d2f77a;--blue:#c8bcff;--bad:#ffb4bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#302458,transparent 55%),var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif;min-height:100vh}
+header,main,footer{max-width:1000px;margin:auto;padding:20px clamp(16px,4vw,46px)}header{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}nav,.actions,.formula{display:flex;flex-wrap:wrap;gap:8px}button,select,input{font:inherit}button,select{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}button:not(:disabled),select{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}button:disabled{opacity:.55}.primary,[aria-current=page]{background:var(--accent);color:#182310;border-color:var(--accent);font-weight:750}.hero{padding:20px 0 28px}h1{font-size:clamp(2.15rem,7vw,4rem);line-height:1.04;margin:0 0 12px;letter-spacing:-.045em}h2,h3,p{margin:0 0 12px}.muted,footer{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px}.card,details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin:0 0 12px}.formula span{background:#302956;color:var(--blue);border-radius:9px;padding:6px 10px}.formula{margin:10px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.options{display:grid;gap:9px;margin:16px 0}.options button{text-align:left;overflow-wrap:anywhere}.options [aria-pressed=true]{outline:2px solid var(--blue);outline-offset:1px}progress{width:100%;height:12px;accent-color:var(--accent)}summary{font-weight:750;cursor:pointer}details p:first-of-type{margin-top:12px}.good{color:var(--accent)}.bad{color:var(--bad)}.feedback{margin:10px 0}.jump{margin-top:12px}.jump button{min-width:44px}.prompt{white-space:pre-line}.stat{display:block;font-size:1.75rem;font-weight:800;color:var(--accent)}footer{font-size:.88rem}
+</style>
+<header><strong>English Exam Trainer</strong><nav aria-label="Main navigation" id="nav"></nav></header>
+<main id="app" tabindex="-1"></main>
+<footer>Progress is saved in this browser. Use the same device and browser to pick up where you left off.</footer>
+<script>
+'use strict';
+const topics = [
+ ['advice','Advice','Use should or ought to for advice. Add not after should for advice against something.','subject + should + base verb|subject + ought to + base verb','You should check your answers. / You ought to check your answers.','Use the base form after should. Use to after ought.'],
+ ['warning','Warnings','Use had better for strong advice, especially when there may be an immediate consequence.','subject + had better + base verb|subject + had better not + base verb','You had better leave now or you’ll miss the bus.','The past form had is part of the expression. The warning can be about now or the future.'],
+ ['rules','Rules and requirements','Must and have to can both express obligation. Have to changes to has to with he, she and it.','subject + must + base verb|he / she / it + has to + base verb','Visitors must sign in. / Mia has to wear a badge.','Must stays the same with every subject.'],
+ ['optional','Optional actions','Use don’t have to or doesn’t have to when something is optional.','I / you / we / they + don’t have to + base verb|he / she / it + doesn’t have to + base verb','You don’t have to print the ticket. A digital copy is fine.','You may still do the action if you want to.'],
+ ['ban','Prohibition','Use mustn’t or can’t when a rule forbids an action.','subject + mustn’t + base verb|subject + can’t + base verb','You mustn’t use your phone in the exam.','Mustn’t means the action is forbidden. Don’t have to means it is optional.'],
+ ['can','Ability and permission','Use can for present ability or permission and can’t for lack of ability or permission.','subject + can / can’t + base verb|Can + subject + base verb?','I can swim. / Can I borrow your pen?','Can is followed by the base form.'],
+ ['zero','Zero conditional','Use it for facts, routines and results that generally happen.','if + present simple|present simple','If water freezes, it expands.','Both clauses typically use the present simple.'],
+ ['first','First conditional','Use it for a real possibility and its future result.','if + present simple|will + base verb','If it rains tomorrow, we’ll stay indoors.','In this standard pattern, will goes in the result clause.'],
+ ['second','Second conditional','Use it for an imagined or unlikely situation in the present or future.','if + past simple|would + base verb','If I had more time, I would learn the guitar.','The past form signals an imagined situation here. In exam English, If I were you is the usual advice pattern.'],
+ ['third','Third conditional','Use it to imagine a different past and its possible result.','if + had + past participle|would have + past participle','If I had set an alarm, I would have caught the train.','Both clauses refer to an event that has already happened.'],
+ ['wishnow','I wish / If only · Present','Use the past simple to express a wish about the present. Use could for a wish about present ability.','wish / if only + past simple|wish / if only + could + base verb','I wish I knew the answer. / If only I could swim.','If only is generally more emphatic. Use would for a desired change in behaviour, as in I wish they would stop shouting.'],
+ ['wishpast','I wish / If only · Past','Use the past perfect to express regret about something that happened or didn’t happen.','wish / if only + had + past participle|wish / if only + hadn’t + past participle','I wish I had revised earlier. / If only I hadn’t deleted the file.','Reverse the original fact to express the change you wish had happened.']
+];
+const bank = [];
+function add(topic, prompt, answer, alternatives, reason) {
+ const id = topic + '-' + bank.filter(q => q.topic === topic).length;
+ const options = [answer,...alternatives];
+ const shift = bank.length % options.length;
+ bank.push({id,topic,prompt,answer,options:options.slice(shift).concat(options.slice(0,shift)),reason});
+}
+const modalSets = [
+ ['advice',[
+ ['Your friend has an exam tomorrow.','revise tonight'],['Your friend keeps losing track of deadlines.','use a planner'],['Your friend feels nervous about presenting.','practise out loud'],['Your friend wants to improve their pronunciation.','listen to English podcasts'],['Your friend watches videos late at night.','turn off their phone earlier']]],
+ ['warning',[
+ ['The last bus leaves in two minutes.','run to the stop'],['Those dark clouds are getting closer.','take an umbrella'],['The oven is still on and we are leaving.','switch it off'],['The deadline is in ten minutes.','submit the form now'],['The ice is cracking under your feet.','move back slowly']]],
+ ['rules',[
+ ['The school requires a uniform.','wear a uniform'],['The club requires members to show their cards.','show her card'],['The teacher requires every student to save a copy.','save a copy'],['The library requires visitors to sign in.','sign in'],['The tournament requires every player to bring ID.','bring ID']]],
+ ['optional',[
+ ['A digital ticket is accepted.','print the ticket'],['Equipment is provided.','bring a racket'],['Lunch is included in the trip.','pack lunch'],['The extra worksheet is optional.','complete the extra worksheet'],['The online talk is being recorded.','watch it live']]],
+ ['ban',[
+ ['Signs forbid flash photography.','use the flash'],['Exam rules forbid phones.','use a phone'],['The swimming pool bans running.','run by the pool'],['The station has a no-smoking rule.','smoke here'],['The rules forbid sharing passwords.','share your password']]],
+ ['can',[
+ ['Sam knows how to play the drums.','play the drums'],['Sam has learned to ride a bike.','ride a bike'],['Sam knows how to juggle.','juggle'],['Sam has learned to type without looking.','type without looking'],['Sam knows how to speak Italian.','speak Italian']]]
+];
+for (const [topic, contexts] of modalSets) {
+ for(const [context,verb] of contexts) {
+  const sets = {
+   advice:[['You','should',['mustn’t','can’t','should to'],'Give advice.'],['You','ought to',['ought','ought to not to','oughts to'],'Choose the correct form of ought.'],['You','should',['shoulds','should to','shoulding'],'Choose the correct form of should.']],
+   warning:[['You','had better',['had better to','have better','had betters'],'Give an urgent warning.'],['We','had better',['has better','had to better','would better to'],'Use the correct form of had better.'],['You','had better not',['had not better to','had better to not','hadn’t better to'],'Warn against delaying the action.']],
+   rules:[['Amira','has to',['have to','must to','doesn’t have to'],'Follow the rule.'],['I','have to',['has to','must to','don’t have to'],'Follow the rule.'],['Amira','must',['musts','must to','mustn’t'],'Choose the correct form of must.']],
+   optional:[['You','don’t have to',['mustn’t','has to','must'],'Show that it’s optional.'],['Ella','doesn’t have to',['don’t have to','mustn’t','has to'],'Show that it’s optional.'],['We','don’t have to',['doesn’t have to','can’t','have to'],'Say that the action is unnecessary.']],
+   ban:[['You','mustn’t',['don’t have to','can','should to'],'Show that the action is forbidden.'],['We','can’t',['can','don’t have to','have to'],'Show that the action is forbidden.'],['You','mustn’t',['must','mustn’t to','don’t have to'],'Use the correct form of must to express a rule.']],
+   can:[['Sam','can',['cans','can to','can’t'],'Describe Sam’s ability.'],['Sam','can',['is can','does can','can to'],'Say that Sam has permission.'],['Sam','can',['can’t','canning','is able'],'Use a modal to describe Sam’s ability.']]
+  };
+  for(const [subject,answer,wrong,instruction] of sets[topic]){
+   const sentenceContext = topic === 'can' && instruction.includes('permission') ? 'Sam has permission to '+verb+' here.' : context;
+   const action = answer === 'had better not' ? 'wait any longer' : topic === 'rules' && verb === 'show her card' && subject === 'I' ? 'show my card' : verb;
+   add(topic,sentenceContext+' '+instruction+'\n'+subject+' ___ '+action+'.',answer,wrong,topics.find(t=>t[0]===topic)[5]);
+  }
+ }
+}
+// Each row gives a condition and a result in base, past and participle forms.
+const pairs = [
+ ['heat the wax','heated the wax','heated the wax','melt','melted','melted','it'],
+ ['press this switch','pressed this switch','pressed this switch','turn on','turned on','turned on','the lights'],
+ ['water the plants','watered the plants','watered the plants','grow','grew','grown','they'],
+ ['leave the door open','left the door open','left the door open','get cold','got cold','got cold','the room'],
+ ['start the timer','started the timer','started the timer','ring after five minutes','rang after five minutes','rung after five minutes','it'],
+ ['mix these paints','mixed these paints','mixed these paints','turn green','turned green','turned green','the mixture'],
+ ['hold down the power button','held down the power button','held down the power button','switch off','switched off','switched off','the screen']
+];
+const people = ['I','you','we','they','the students'];
+const singular = new Set(['it','the room','the mixture','the screen']);
+const present = {'melt':'melts','get cold':'gets cold','ring after five minutes':'rings after five minutes','turn green':'turns green','switch off':'switches off'};
+for(const [base,past,part,result,resultPast,resultPart,subject] of pairs){
+ for(const person of people){
+  for(const [topic,lead,condition,outcome] of [
+   ['zero','Describe what generally happens.',base,singular.has(subject)?present[result]:result],
+   ['first','Imagine this real possibility tomorrow.',base,'will '+result],
+   ['second','Imagine this unlikely situation.',past,'would '+result],
+   ['third','Imagine a different outcome yesterday.','had '+part,'would have '+resultPart]
+  ]){
+   const wrongConditions = [...new Set([base,past,'had '+part,'would '+base,'will '+base])].filter(x=>x!==condition).slice(0,3);
+   const wrongOutcomes = [...new Set([singular.has(subject)?present[result]:result,'will '+result,'would '+result,'would have '+resultPart])].filter(x=>x!==outcome);
+   const testCondition = (people.indexOf(person)+pairs.findIndex(p=>p[0]===base))%2===0;
+   add(topic,lead+'\nIf '+person+' '+(testCondition?'___':condition)+', '+subject+' '+(testCondition?outcome:'___')+'.',testCondition?condition:outcome,testCondition?wrongConditions:wrongOutcomes,topics.find(t=>t[0]===topic)[5]);
+  }
+ }
+}
+const wishes = [
+ ['know the answer','knew the answer','known the answer'],
+ ['bring a charger','brought a charger','brought a charger'],
+ ['remember the address','remembered the address','remembered the address'],
+ ['speak more clearly','spoke more clearly','spoken more clearly'],
+ ['have more time','had more time','had more time'],
+ ['keep a copy','kept a copy','kept a copy'],
+ ['take better notes','took better notes','taken better notes']
+];
+for(const [base,past,part] of wishes){
+ const ability = ['speak more clearly','remember the address'].includes(base);
+ const behaviour = wishes.indexOf(wishes.find(row=>row[0]===base))%2===0;
+ const presentForms = [
+  ['I can’t '+base+' at the moment.','If only I ___ .','could '+base,[base,'can '+base,'could to '+base],'Could + base verb expresses a wish about ability.'],
+  ['We don’t '+base+' right now.','We wish we ___ .',past,[base,'will '+base,'would have '+part],'Use the past simple for an unreal present situation.'],
+  ['I wish things were different now.','If only I '+(ability?'could':'')+' ___ .',ability?base:past,ability?[past,part===past?'to '+base:part,'to '+base].filter((x,i,a)=>a.indexOf(x)===i).concat(['will '+base]).slice(0,3):[base,'have '+part,'would have '+part],ability?'Use the base form after could.':'Use the past simple for an unreal present situation.'],
+  [behaviour?'I want them to change what they do.':'I’m imagining a different situation now.',behaviour?'I wish they would ___ .':'They wish they ___ .',behaviour?base:past,behaviour?[past,'to '+base,'had '+part]:[base,'will '+base,'have '+part],behaviour?'Use would + base verb for a desired change in behaviour.':'Use the past simple to express a present wish.'],
+  ['Choose a wish about the present.','I wish I ___ .',past,[base,'have '+part,'had '+part],'Use the past simple for a wish about now.']
+ ];
+ for(const [context,prompt,answer,wrong,reason] of presentForms) add('wishnow',(context+'\n'+prompt+(['I wish things were different now.','I want them to change what they do.','I’m imagining a different situation now.','Choose a wish about the present.'].includes(context)?' ('+base+')':'')).replace(/ +/g,' ').replace('___ .','___.'),answer,wrong,reason);
+ for(const [fact,prompt,answer,wrong] of [
+  ['I did not '+base+' yesterday.','I wish I ___ .','had '+part,[past,'have '+part,'hadn’t '+part]],
+  ['We did not '+base+' last time.','If only we ___ .','had '+part,[past,'would '+base,'would have '+part]],
+  ['I '+past+' yesterday, and I regret it.','I wish I ___ .','hadn’t '+part,[past,'had '+part,'wouldn’t '+base]],
+  ['They '+past+' yesterday, and it went badly.','If only they ___ .','hadn’t '+part,[past,'had '+part,'haven’t '+part]],
+  ['You’re talking about something you failed to do last week.','If only I had ___ .',part,[base,past===part?'have '+part:past,'to '+base]]
+ ]) add('wishpast',fact+'\n'+prompt.replace('___ .','___.')+(prompt.includes('had ___')?' ('+base+')':''),answer,wrong,'Use had or hadn’t + past participle for a past regret. Use had if you wish you had done it and hadn’t if you regret doing it.');
+}
+const mocks = [0,1].map(exam => topics.flatMap(([id],index) =>
+ bank.filter(q=>q.topic===id).slice(exam===0?-2*(index<6?3:2):-(index<6?3:2),exam===0?-(index<6?3:2):undefined)));
+const held = new Set(mocks.flat().map(q=>q.id));
+const practice = bank.filter(q=>!held.has(q.id));
+const key = 'english-exam-trainer-v1';
+let data = {records:{},scores:[],drafts:{}};
+let storageAvailable = true;
+try {
+ const saved = localStorage.getItem(key);
+ if(saved) data = JSON.parse(saved);
+} catch {storageAvailable = false;}
+const app = document.querySelector('#app');
+const nav = document.querySelector('#nav');
+let page = 'Home';
+let session;
+let selected;
+let checked;
+const wrong = () => bank.filter(q=>data.records[q.id]?.last === false);
+function save(){
+ try {localStorage.setItem(key,JSON.stringify(data));}
+ catch {
+  storageAvailable = false;
+  document.querySelector('footer').textContent = 'This browser could not save your progress. It will be available until you close or reload this page.';
+ }
+}
+if(!storageAvailable) document.querySelector('footer').textContent = 'Progress storage is unavailable in this browser.';
+function record(q,correct){
+ const entry = data.records[q.id] || {attempts:0,correct:0};
+ entry.attempts++;
+ entry.correct += Number(correct);
+ entry.last = correct;
+ data.records[q.id]=entry;
+}
+const button = (label,action,style='') => '<button type="button" class="'+style+'" data-action="'+action+'">'+label+'</button>';
+function stats(){
+ const entries = Object.values(data.records);
+ const attempts = entries.reduce((n,r)=>n+r.attempts,0);
+ const hits = entries.reduce((n,r)=>n+r.correct,0);
+ return '<div class="grid"><div class="card"><span class="stat">'+entries.length+' / '+bank.length+'</span>Questions attempted</div><div class="card"><span class="stat">'+(attempts?Math.round(100*hits/attempts)+'%':'—')+'</span>Overall accuracy</div><div class="card"><span class="stat">'+wrong().length+'</span>Questions to revisit</div></div>';
+}
+function heading(title,copy){return '<div class="hero"><h1>'+title+'</h1><p class="muted">'+copy+'</p></div>';}
+function progress(){
+ return topics.map(([id,label])=>{
+  const questions=bank.filter(q=>q.topic===id);
+  const attempted=questions.filter(q=>data.records[q.id]).length;
+  const right=questions.filter(q=>data.records[q.id]?.last===true).length;
+  return '<article class="card"><div class="row"><strong>'+label+'</strong><span>'+right+' / '+questions.length+' correct on latest attempt</span></div><progress aria-label="'+label+'" value="'+right+'" max="'+questions.length+'"></progress><div class="row"><span class="muted">'+attempted+' attempted</span>'+button('Practise','topic:'+id)+'</div></article>';
+ }).join('');
+}
+function draw(focus=true){
+ nav.innerHTML=['Home','Grammar','Practice','Mistakes','Mocks','Progress'].map(item=>'<button data-action="page:'+item+'" '+(page===item?'aria-current="page"':'')+'>'+item+'</button>').join('');
+ if(session) drawQuestion();
+ else if(page==='Home') app.innerHTML=heading('English Exam Trainer','Revise modal verbs, the four conditionals and I wish / If only.')+stats()+'<div class="card"><h2>Start your revision</h2><p>Read the grammar guide, practise one topic at a time, then sit a 30-question mock exam.</p><div class="actions">'+button('Choose a practice topic','page:Practice','primary')+button('Open the grammar guide','page:Grammar')+button('See mock exams','page:Mocks')+'</div></div>';
+ else if(page==='Grammar') app.innerHTML=heading('Grammar guide','Open a topic to compare the forms and see an example.')+topics.map(([id,label,use,formula,example,tip])=>'<details><summary>'+label+'</summary><p>'+use+'</p><div class="formula">'+formula.split('|').map(s=>'<span>'+s+'</span>').join('')+'</div><p><strong>'+example+'</strong></p><p class="muted">'+tip+'</p>'+button('Practise this topic','topic:'+id)+'</details>').join('');
+ else if(page==='Practice') app.innerHTML=heading('Practice','Choose a topic or try a mixed set. Check each answer for an explanation.')+'<div class="card">'+button('Start 20 mixed questions','mixed','primary')+'</div>'+progress();
+ else if(page==='Mistakes') app.innerHTML=heading('Mistake revision',wrong().length?'Retry questions from your latest mistakes. A correct retry clears that question from this list.':'Your mistake list is clear. Any question you miss in practice or a mock will appear here.')+(wrong().length?'<div class="card">'+button('Retry '+wrong().length+' questions','mistakes','primary')+'</div><div class="grid">'+topics.map(([id,label])=>{const count=wrong().filter(q=>q.topic===id).length;return count?'<div class="card"><strong>'+label+'</strong><p>'+count+' to revisit</p>'+button('Retry this topic','retry:'+id)+'</div>':'';}).join('')+'</div>':button('Start practising','page:Practice','primary'));
+ else if(page==='Mocks') app.innerHTML=heading('Mock exams','Each mock has 30 questions. You can skip questions and return to them before submitting. Answers and explanations appear after submission.')+'<div class="grid">'+mocks.map((qs,i)=>{
+  const scores=data.scores.filter(s=>s.exam===i);
+  const latest=scores.at(-1);
+  return '<article class="card"><h2>Mock '+(i+1)+'</h2><p>30 questions · suggested time 25 minutes</p><p class="muted">'+(latest?'Latest score '+latest.score+' / 30':'Ready to start')+'</p>'+button(data.drafts[i]?'Resume mock':'Start mock','mock:'+i,'primary')+'</article>';
+ }).join('')+'</div>';
+ else app.innerHTML=heading('Your progress','See your accuracy and what to practise next.')+stats()+progress();
+ if(focus) {app.focus({preventScroll:true}); window.scrollTo(0,0);}
+}
+function drawQuestion(){
+ const {qs,index,exam,result,responses,label}=session;
+ if(result){
+  const score=qs.filter(q=>responses[q.id]===q.answer).length;
+  app.innerHTML=heading(label+' results',score+' / '+qs.length+' correct')+button('Revise my mistakes','page:Mistakes','primary')+'<div class="jump">'+qs.map(q=>'<details><summary><span class="'+(responses[q.id]===q.answer?'good':'bad')+'">'+(responses[q.id]===q.answer?'Correct':'Review')+'</span> · '+topics.find(t=>t[0]===q.topic)[1]+'</summary><p class="prompt">'+q.prompt+'</p><p>Your answer <strong>'+(responses[q.id] ?? 'Unanswered')+'</strong></p><p>Correct answer <strong>'+q.answer+'</strong></p><p>'+q.reason+'</p></details>').join('')+'</div>';
+  return;
+ }
+ const q=qs[index];
+ const mock=exam!==undefined;
+ const marked=mock?responses[q.id]:selected;
+ app.innerHTML='<article class="card"><div class="row"><strong>'+label+'</strong><span>Question '+(index+1)+' of '+qs.length+'</span></div><progress aria-label="Question position" value="'+(index+1)+'" max="'+qs.length+'"></progress><h2 class="prompt">'+q.prompt+'</h2><div class="options" role="group" aria-label="Answer choices">'+q.options.map((option,i)=>'<button type="button" data-action="option:'+i+'" aria-pressed="'+(marked===option)+'" '+(checked?'disabled':'')+'>'+option+'</button>').join('')+'</div><div class="feedback" role="status">'+(checked?'<strong class="'+(marked===q.answer?'good':'bad')+'">'+(marked===q.answer?'Correct.':'Correct answer: '+q.answer+'.')+'</strong> '+q.reason:'')+'</div><div class="actions">'+(mock?(index>0?button('Previous','previous'):'')+(index<qs.length-1?button('Next question','next','primary'):'')+button('Review & submit','submit'):(checked?button(index===qs.length-1?'See results':'Next question','next','primary'):'<button type="button" class="primary" data-action="check" '+(marked?'':'disabled')+'>Check answer</button>'))+'</div>'+(mock?'<div class="jump"><p class="muted">'+Object.keys(responses).length+' of '+qs.length+' answered</p><div class="actions">'+qs.map((item,i)=>'<button data-action="jump:'+i+'" aria-label="Question '+(i+1)+(responses[item.id]?', answered':', unanswered')+'" '+(i===index?'aria-current="page"':'')+'>'+(i+1)+(responses[item.id]?' ✓':'')+'</button>').join('')+'</div></div>':'')+'</article>';
+}
+function start(qs,label,exam){
+ const draft=exam===undefined?undefined:data.drafts[exam];
+ session={qs,label,exam,index:draft?.index ?? 0,responses:draft?.responses ?? {},result:false};
+ selected=undefined;checked=false;
+ draw();
+}
+function persistDraft(){
+ if(session.exam===undefined) return;
+ data.drafts[session.exam]={index:session.index,responses:session.responses};
+ save();
+}
+function navigate(index){
+ session.index=index;selected=undefined;checked=false;
+ persistDraft();draw();
+}
+function shuffle(items){
+ const copy=[...items];
+ for(let i=copy.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [copy[i],copy[j]]=[copy[j],copy[i]];
+ }
+ return copy;
+}
+document.addEventListener('click',event=>{
+ const control=event.target.closest('[data-action]');
+ if(!control) return;
+ const [action,value]=control.dataset.action.split(':');
+ if(action==='page'){page=value;session=undefined;draw();return;}
+ if(action==='topic'){start(shuffle(practice.filter(q=>q.topic===value)),topics.find(t=>t[0]===value)[1]);return;}
+ if(action==='mixed'){start(shuffle(practice).slice(0,20),'Mixed practice');return;}
+ if(action==='mistakes'||action==='retry'){start(wrong().filter(q=>action==='mistakes'||q.topic===value),'Mistake revision');return;}
+ if(action==='mock'){start(mocks[Number(value)],'Mock '+(Number(value)+1),Number(value));return;}
+ if(!session) return;
+ const q=session.qs[session.index];
+ if(action==='option'&&!checked){
+  selected=q.options[Number(value)];
+  if(session.exam!==undefined){
+   session.responses[q.id]=selected;persistDraft();draw(false);
+   app.querySelector('[data-action="option:'+value+'"]').focus({preventScroll:true});
+   return;
+  }
+  for(const option of app.querySelectorAll('.options button')) option.setAttribute('aria-pressed',String(option===control));
+  const check=app.querySelector('[data-action="check"]');
+  if(check) check.disabled=false;
+ }
+ if(action==='check'&&selected&&!checked){
+  session.responses[q.id]=selected;
+  record(q,selected===q.answer);save();checked=true;draw(false);
+  app.querySelector('[data-action="next"]').focus();
+ }
+ if(action==='previous') navigate(session.index-1);
+ if(action==='jump') navigate(Number(value));
+ if(action==='next'){
+  if(session.index+1===session.qs.length){session.result=true;draw();}
+  else navigate(session.index+1);
+ }
+ if(action==='submit'){
+  const remaining=session.qs.length-Object.keys(session.responses).length;
+  if(!window.confirm(remaining?'Submit with '+remaining+' unanswered questions?':'Submit this mock and see your results?')) return;
+  let score=0;
+  for(const item of session.qs){
+   const correct=session.responses[item.id]===item.answer;
+   score+=Number(correct);record(item,correct);
+  }
+  data.scores.push({exam:session.exam,score});
+  delete data.drafts[session.exam];save();session.result=true;draw();
+ }
+});
+draw(false);
+</script>
+</html>
